@@ -1,4 +1,5 @@
 mod core;
+mod capture;
 
 slint::include_modules!();
 
