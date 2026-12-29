@@ -17,7 +17,7 @@ fn main() -> anyhow::Result<()> {
         let window = window.as_weak();
         move || {
             if let Some(window) = window.upgrade() {
-                window.set_status_text("Capture engine is not connected yet");
+                window.set_status_text("Capture engine is not connected yet".into());
                 tracing::info!("record action requested; capture backend is pending");
             }
         }
@@ -27,7 +27,7 @@ fn main() -> anyhow::Result<()> {
         let window = window.as_weak();
         move || {
             if let Some(window) = window.upgrade() {
-                window.set_status_text("No active recording");
+                window.set_status_text("No active recording".into());
                 tracing::info!("stop action requested");
             }
         }
