@@ -5,7 +5,7 @@ mod info;
 #[cfg(target_os = "windows")]
 mod windows;
 
-pub use info::DisplayInfo;
+pub use info::{resolve_display, DisplayInfo, DisplaySelector};
 
 #[cfg(target_os = "windows")]
 pub use windows::enumerate_displays;
