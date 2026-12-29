@@ -1,0 +1,165 @@
+import { Button, VerticalBox, HorizontalBox } from "std-widgets.slint";
+
+export component MainWindow inherits Window {
+    title: "ULTRALIGHT";
+    preferred-width: 1120px;
+    preferred-height: 720px;
+    min-width: 900px;
+    min-height: 600px;
+    background: #101216;
+
+    in-out property <string> status-text: "Ready — capture engine not connected";
+    callback start-recording();
+    callback stop-recording();
+
+    VerticalBox {
+        padding: 28px;
+        spacing: 20px;
+
+        HorizontalBox {
+            alignment: center;
+            spacing: 12px;
+
+            Text {
+                text: "ULTRALIGHT";
+                color: #f4f5f7;
+                font-size: 25px;
+                font-weight: 700;
+            }
+
+            Rectangle { background: transparent; }
+
+            Text {
+                text: "NATIVE SCREEN RECORDER";
+                color: #818894;
+                font-size: 11px;
+                letter-spacing: 1.5px;
+            }
+        }
+
+        Rectangle {
+            height: 1px;
+            background: #292e37;
+        }
+
+        HorizontalBox {
+            spacing: 20px;
+
+            Rectangle {
+                width: 220px;
+                background: #171b22;
+                border-radius: 12px;
+
+                VerticalBox {
+                    padding: 16px;
+                    spacing: 14px;
+
+                    Text { text: "WORKSPACE"; color: #8d96a4; font-size: 11px; }
+                    Text { text: "Overview"; color: #ffffff; font-size: 15px; }
+                    Text { text: "Recording"; color: #aeb6c2; font-size: 14px; }
+                    Text { text: "Library"; color: #aeb6c2; font-size: 14px; }
+                    Text { text: "AI Enhancer"; color: #aeb6c2; font-size: 14px; }
+                    Text { text: "Settings"; color: #aeb6c2; font-size: 14px; }
+                    Rectangle { background: transparent; }
+                    Text {
+                        text: "ENGINE STATUS";
+                        color: #737d8b;
+                        font-size: 10px;
+                    }
+                    Text {
+                        text: "Foundation build";
+                        color: #e3b66d;
+                        font-size: 12px;
+                    }
+                }
+            }
+
+            Rectangle {
+                background: #171b22;
+                border-radius: 12px;
+
+                VerticalBox {
+                    padding: 24px;
+                    spacing: 18px;
+
+                    Text {
+                        text: "Recording studio";
+                        color: #f4f5f7;
+                        font-size: 26px;
+                        font-weight: 700;
+                    }
+
+                    Text {
+                        text: "Configure a capture session. Hardware support will be detected at runtime.";
+                        color: #9aa3af;
+                        font-size: 13px;
+                    }
+
+                    Rectangle {
+                        height: 190px;
+                        background: #11151b;
+                        border-radius: 10px;
+
+                        VerticalBox {
+                            alignment: center;
+                            spacing: 8px;
+                            Text {
+                                text: "CAPTURE PREVIEW";
+                                color: #7f8997;
+                                font-size: 11px;
+                                letter-spacing: 1px;
+                            }
+                            Text {
+                                text: "Preview unavailable";
+                                color: #d8dde5;
+                                font-size: 18px;
+                            }
+                            Text {
+                                text: "Connect the capture backend to enable live preview.";
+                                color: #7f8997;
+                                font-size: 12px;
+                            }
+                        }
+                    }
+
+                    HorizontalBox {
+                        spacing: 12px;
+                        Text { text: "Resolution"; color: #aeb6c2; vertical-alignment: center; }
+                        Text { text: "Native / up to 4K (device dependent)"; color: #f4f5f7; vertical-alignment: center; }
+                    }
+
+                    HorizontalBox {
+                        spacing: 12px;
+                        Text { text: "Frame rate"; color: #aeb6c2; vertical-alignment: center; }
+                        Text { text: "30 / 60 FPS (device dependent)"; color: #f4f5f7; vertical-alignment: center; }
+                    }
+
+                    HorizontalBox {
+                        spacing: 12px;
+                        Button {
+                            text: "Start recording";
+                            clicked => { root.start-recording(); }
+                        }
+                        Button {
+                            text: "Stop";
+                            clicked => { root.stop-recording(); }
+                        }
+                    }
+
+                    Text {
+                        text: root.status-text;
+                        color: #9aa3af;
+                        font-size: 12px;
+                    }
+
+                    Rectangle { background: transparent; }
+                    Text {
+                        text: "Early foundation — no video or audio is captured in this build.";
+                        color: #737d8b;
+                        font-size: 11px;
+                    }
+                }
+            }
+        }
+    }
+}
