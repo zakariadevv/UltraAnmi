@@ -67,8 +67,8 @@ impl CaptureConfig {
             });
         }
 
-        if let CaptureTarget::Region { width, height, .. } = self.target {
-            if width == 0 || height == 0 {
+        if let CaptureTarget::Region { width, height, .. } = &self.target {
+            if *width == 0 || *height == 0 {
                 return Err(CaptureConfigError::EmptyRegion);
             }
         }
