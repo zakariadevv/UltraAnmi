@@ -1,12 +1,17 @@
-//! One-frame Windows Graphics Capture proof of concept.
+//! One-frame Windows Graphics Capture probe.
 //!
-//! Run on Windows with:
-//! `cargo run --example capture_probe`
+//! Examples:
+//!   cargo run --example capture_probe
+//!   cargo run --example capture_probe -- --list-displays
+//!   cargo run --example capture_probe -- --display-index 2 --output second-monitor.png
 //!
-//! This intentionally saves one PNG through the library's CPU-readable image path.
-//! It validates capture-session wiring, not the zero-copy production recording path.
+//! This writes one PNG through a CPU-readable image path. It validates the
+//! Windows Graphics Capture session wiring, not the production zero-copy path.
 
 #![cfg(target_os = "windows")]
+
+use std::error::Error;
+use std::io;
 
 use windows_capture::capture::{Context, GraphicsCaptureApiHandler};
 use windows_capture::encoder::ImageFormat;
@@ -24,7 +29,7 @@ struct CaptureProbe {
 
 impl GraphicsCaptureApiHandler for CaptureProbe {
     type Flags = String;
-    type Error = Box<dyn std::error::Error + Send + Sync>;
+    type Error = Box<dyn Error + Send + Sync>;
 
     fn new(ctx: Context<Self::Flags>) -> Result<Self, Self::Error> {
         Ok(Self {
@@ -54,15 +59,106 @@ impl GraphicsCaptureApiHandler for CaptureProbe {
     }
 }
 
-fn main() -> Result<(), Box<dyn std::error::Error>> {
+#[derive(Debug)]
+struct Options {
+    display_index: Option<usize>,
+    output_path: String,
+    list_displays: bool,
+}
+
+fn parse_options() -> Result<Options, Box<dyn Error>> {
+    let mut args = std::env::args().skip(1);
+    let mut options = Options {
+        display_index: None,
+        output_path: "capture-probe.png".to_owned(),
+        list_displays: false,
+    };
+
+    while let Some(arg) = args.next() {
+        match arg.as_str() {
+            "--list-displays" => options.list_displays = true,
+            "--display-index" => {
+                let value = args.next().ok_or_else(|| {
+                    io::Error::new(io::ErrorKind::InvalidInput, "missing value for --display-index")
+                })?;
+                let index = value.parse::<usize>().map_err(|_| {
+                    io::Error::new(io::ErrorKind::InvalidInput, "--display-index must be a positive integer")
+                })?;
+                if index == 0 {
+                    return Err(io::Error::new(
+                        io::ErrorKind::InvalidInput,
+                        "--display-index is one-based and cannot be zero",
+                    )
+                    .into());
+                }
+                options.display_index = Some(index);
+            }
+            "--output" => {
+                options.output_path = args.next().ok_or_else(|| {
+                    io::Error::new(io::ErrorKind::InvalidInput, "missing value for --output")
+                })?;
+            }
+            "--help" | "-h" => {
+                println!("Usage: capture_probe [--list-displays] [--display-index N] [--output FILE]");
+                std::process::exit(0);
+            }
+            unknown => {
+                return Err(io::Error::new(
+                    io::ErrorKind::InvalidInput,
+                    format!("unknown argument: {unknown}; use --help"),
+                )
+                .into());
+            }
+        }
+    }
+
+    Ok(options)
+}
+
+fn main() -> Result<(), Box<dyn Error>> {
     tracing_subscriber::fmt()
         .with_env_filter("info")
         .init();
 
-    let monitor = Monitor::primary()?;
+    let options = parse_options()?;
+    let monitors = Monitor::enumerate()?;
+
+    if options.list_displays {
+        for monitor in &monitors {
+            tracing::info!(
+                index = monitor.index()?,
+                device = %monitor.device_name()?,
+                name = ?monitor.name().ok(),
+                width = monitor.width()?,
+                height = monitor.height()?,
+                refresh_rate_hz = monitor.refresh_rate()?,
+                "available display"
+            );
+        }
+        return Ok(());
+    }
+
+    let monitor = match options.display_index {
+        Some(requested_index) => monitors
+            .into_iter()
+            .find(|monitor| monitor.index().ok() == Some(requested_index))
+            .ok_or_else(|| {
+                io::Error::new(
+                    io::ErrorKind::NotFound,
+                    format!("display index {requested_index} is not currently available; run with --list-displays"),
+                )
+            })?,
+        None => Monitor::primary()?,
+    };
+
     let width = monitor.width()?;
     let height = monitor.height()?;
-    tracing::info!(width, height, "starting one-frame capture probe");
+    tracing::info!(
+        width,
+        height,
+        output = %options.output_path,
+        "starting one-frame capture probe"
+    );
 
     let settings = Settings::new(
         monitor,
@@ -72,7 +168,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         MinimumUpdateIntervalSettings::Default,
         DirtyRegionSettings::Default,
         ColorFormat::Bgra8,
-        "capture-probe.png".to_owned(),
+        options.output_path,
     );
 
     CaptureProbe::start(settings)?;
